@@ -8,6 +8,10 @@ the Web Audio API; no build step or backend is required.
 the atmosphere of the same subject. It is a collection of working visual studies,
 not a calibrated weather or fluid simulator. The interface is mostly Japanese.
 
+**[Development Preview](https://e1a2c905.named-rain.pages.dev/)** is a deployment
+of the development branch. Its gallery and Puddle entry pages matched this
+source snapshot when checked.
+
 ## A look at the project
 
 ![Blue Hour: a small warm reflection in a blue-grey puddle](docs/puddle3d/looks/blue-hour.webp)
