@@ -107,15 +107,19 @@ gain values, deterministic solver fixtures, and delivered-media integrity.
 The audio tests use a fake AudioContext and do not play sound.
 
 The current publication snapshot passed **113 tests on Node.js 24.22.3**.
-This is not a browser, audibility, or real-device performance result.
+A smoke check in Chrome for Testing 153 on Linux verified that the gallery
+listed all 13 scenes, each scene URL responded, and the Realistic scene's Play
+control entered the playing state. The check also loaded Puddle and its
+composition gallery. The browser ran with muted audio.
+
 See [test instructions](tests/README.md) for optional EGL diagnostics and the
 remaining manual checks.
 
 ## Known limitations
 
 - Desktop and mobile GPU appearance, frame times, context recovery, and audible
-  sound quality have not been verified for this snapshot. High-resolution water
-  shading can be demanding on slower devices.
+  sound quality still need device testing. High-resolution water shading can be
+  demanding on slower devices.
 - WebGL2 and appropriate floating-point render targets are needed for the full
   water effects. Fallbacks are intentionally lower fidelity; Puddle may show a
   labelled static diagnostic image instead of live 3D.

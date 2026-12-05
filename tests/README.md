@@ -70,6 +70,6 @@ rate. No historical timing is a performance promise for another device.
 - Audible synthesis and gain transitions on actual devices, starting at a low volume.
 - Touch interaction, resize/DPR, safe areas, reduced motion, pause, and UI restoration.
 
-Browser execution and screenshots were not obtained for the publication snapshot
-because a local browser executable was unavailable. Passing Node tests must not
-be described as a live browser or audible-audio pass.
+The [publication smoke check](../README.md#test) used Chrome for Testing 153 on
+Linux. It covered gallery navigation, the Realistic scene's Play control, and
+loading Puddle and its composition gallery. The browser ran with muted audio.
