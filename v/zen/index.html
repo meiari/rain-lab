@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zen — 水面に落ちる雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #1b241f;
+    color: #dfe6da;
+    /* Vertical writing needs a font that actually has Japanese glyphs: if the
+       stack falls through to a Latin-only generic, per-glyph fallback
+       collapses the vertical advances. */
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP",
+                 "Noto Sans CJK JP", "IPAGothic", serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .tate {
+    position: fixed;
+    top: clamp(3rem, 12vh, 7rem);
+    left: clamp(1.4rem, 6vw, 5rem);
+    z-index: 2;
+    /* In vertical writing mode block children already stack right-to-left,
+       so no flex is needed — and the explicit height sets the line length. */
+    writing-mode: vertical-rl;
+    height: min(58vh, 32rem);
+  }
+  h1 {
+    margin: 0 0 0 1.5rem;
+    font-size: clamp(1.4rem, 3.6vw, 2rem);
+    font-weight: 400;
+    letter-spacing: 0.45em;
+  }
+  .tate p {
+    margin: 0;
+    color: #8fa08c;
+    font-size: 0.76rem;
+    line-height: 2.4;
+    letter-spacing: 0.22em;
+  }
+
+  /* An ensō you press. */
+  .play {
+    position: fixed;
+    left: 50%; bottom: clamp(2rem, 9vh, 5rem);
+    transform: translateX(-50%);
+    z-index: 2;
+    width: 7.4rem; height: 7.4rem;
+    display: grid; place-items: center;
+    border: 1px solid rgba(223,230,218,0.35);
+    border-radius: 50%;
+    background: rgba(223,230,218,0.03);
+    color: inherit; font: inherit;
+    font-size: 0.78rem; letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: border-color 0.5s, background 0.5s, letter-spacing 0.5s;
+  }
+  .play:hover { border-color: #a9c4a4; letter-spacing: 0.3em; }
+  .play[data-playing="true"] {
+    border-color: #7a9e7e;
+    background: rgba(122,158,126,0.1);
+    box-shadow: 0 0 40px rgba(122,158,126,0.2);
+  }
+
+  .rain-nav {
+    position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 1.6rem; align-items: center;
+    font-size: 0.66rem; letter-spacing: 0.24em;
+  }
+  .rain-nav__link { color: #7d8c7a; text-decoration: none; }
+  .rain-nav__link:hover { color: #dfe6da; }
+  .rain-nav__current { color: #4a5548; }
+
+  .debug-toggle {
+    position: fixed; top: 1.2rem; right: 1.2rem; z-index: 40;
+    padding: 0.4rem 1rem;
+    border: 1px solid rgba(223,230,218,0.2); border-radius: 999px;
+    background: transparent; color: #8fa08c;
+    font: inherit; font-size: 0.64rem; letter-spacing: 0.22em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #dfe6da; border-color: #7a9e7e; }
+  .rain-debug {
+    --rd-bg: rgba(20, 27, 22, 0.9);
+    --rd-fg: #dfe6da; --rd-dim: #8fa08c;
+    --rd-accent: #7a9e7e; --rd-border: rgba(223,230,218,0.16);
+    --rd-radius: 2px;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="tate">
+  <h1>水面</h1>
+  <p>雨は数えられるほどしか落ちない。一滴が三重の輪をひらき、円相がその上で静かに揺れる。</p>
+</main>
+
+<button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+  <span id="play-label">聴く</span>
+</button>
+
+<button id="debug-toggle" class="debug-toggle" type="button">調整</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.75,
+    layers: {
+      surface: { label: "Surface", note: "水面のざわめき", noise: "pink",  filter: "bandpass", frequency: 560,  Q: 0.8, gain: 0.34 },
+      air:     { label: "Air",     note: "庭の空気",       noise: "white", filter: "highpass", frequency: 5200, Q: 0.7, gain: 0.14 },
+      deep:    { label: "Deep",    note: "水底の低音",     noise: "brown", filter: "lowpass",  frequency: 140,  Q: 0.8, gain: 0.26 },
+    },
+    drops: {
+      label: "水琴 Suikin", note: "音階に調律した水滴",
+      rate: 3, maxRate: 14, Q: 22, gain: 0.7,
+      decayMin: 0.15, decayMax: 0.5,
+      pitches: [587.33, 659.25, 783.99, 880, 1174.66],
+    },
+    reverb: { seconds: 4.2, decay: 2.4, wet: 0.45 },
+  });
+
+  createRainPage({
+    versionId: "zen",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "聴く", stop: "止める" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

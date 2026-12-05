@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mono — 線の雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #f7f7f5;
+    color: #111418;
+    font-family: "Helvetica Neue", "Hiragino Sans", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Editorial column: title, then a spec table read like a caption. */
+  .column {
+    position: fixed;
+    top: clamp(3.4rem, 10vh, 6rem);
+    left: clamp(1.4rem, 6vw, 5rem);
+    z-index: 2;
+    width: min(23rem, 76vw);
+  }
+  .index-number {
+    margin: 0 0 1.4rem;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.24em;
+    color: #8a9097;
+  }
+  h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 5.5vw, 3.1rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .lede {
+    margin: 0 0 1.8rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 1px solid rgba(17,20,24,0.15);
+    font-size: 0.86rem;
+    line-height: 1.9;
+    color: #3c4248;
+  }
+  dl {
+    margin: 0 0 2rem;
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    gap: 0.45rem 1rem;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+  }
+  dt { color: #8a9097; text-transform: uppercase; }
+  dd { margin: 0; color: #111418; }
+
+  .play {
+    padding: 0 0 0.35rem;
+    border: none;
+    border-bottom: 1px solid #111418;
+    background: none; color: #111418; font: inherit;
+    font-size: 0.95rem; cursor: pointer;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .play::after { content: " →"; }
+  .play:hover { opacity: 0.55; }
+  .play[data-playing="true"] { border-color: #8a9097; color: #8a9097; }
+  .play[data-playing="true"]::after { content: " ■"; }
+
+  .rain-nav {
+    position: fixed; top: 1.2rem; right: 1.2rem; z-index: 30;
+    display: flex; gap: 1.2rem; align-items: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.64rem; letter-spacing: 0.1em;
+  }
+  .rain-nav__link { color: #111418; text-decoration: none; border-bottom: 1px solid transparent; }
+  .rain-nav__link:hover { border-bottom-color: #111418; }
+  .rain-nav__current { color: #a8aeb4; }
+
+  .debug-toggle {
+    position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 40;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid rgba(17,20,24,0.3);
+    background: #f7f7f5; color: #111418;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.62rem; letter-spacing: 0.16em; cursor: pointer;
+  }
+  .debug-toggle:hover { background: #111418; color: #f7f7f5; }
+  .rain-debug {
+    --rd-bg: rgba(255,255,255,0.95);
+    --rd-fg: #111418; --rd-dim: #8a9097;
+    --rd-accent: #111418; --rd-border: rgba(17,20,24,0.18);
+    --rd-radius: 2px;
+    top: auto; bottom: 3.4rem; right: 1.2rem;
+    box-shadow: 0 10px 40px rgba(17,20,24,0.1);
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="column">
+  <p class="index-number">VERSION 09 / MONO</p>
+  <h1>線の雨</h1>
+  <p class="lede">色も影もない。1pxのヘアラインと基準線、着地した数だけを数える。装飾を全部引いたら雨は何で出来ているのか、という版。</p>
+  <dl>
+    <dt>Stroke</dt><dd>1px hairline</dd>
+    <dt>Grid</dt><dd>64px</dd>
+    <dt>Palette</dt><dd>#111418 / #f7f7f5</dd>
+    <dt>Audio</dt><dd>2 layers + ticks</dd>
+  </dl>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span id="play-label">音を出す</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.7,
+    layers: {
+      field: { label: "Field", note: "薄いノイズの地", noise: "white", filter: "bandpass", frequency: 2400, Q: 0.3, gain: 0.3 },
+      low:   { label: "Low",   note: "最小限の低域",   noise: "brown", filter: "lowpass",  frequency: 150,  Q: 0.7, gain: 0.12 },
+    },
+    drops: {
+      label: "Ticks", note: "乾いた点",
+      rate: 14, freqMin: 2500, freqMax: 6500, Q: 14, gain: 0.4,
+      decayMin: 0.008, decayMax: 0.02,
+    },
+  });
+
+  createRainPage({
+    versionId: "mono",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "音を出す", stop: "音を止める" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

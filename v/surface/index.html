@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surface — 真上から見た水面</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #040b11;
+    color: #cfe0ee;
+    font-family: "Helvetica Neue", "Hiragino Sans", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .caption {
+    position: fixed;
+    top: clamp(3.2rem, 9vh, 5.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    text-align: center;
+    pointer-events: none;
+  }
+  h1 {
+    margin: 0 0 0.7rem;
+    font-size: clamp(1rem, 2.6vw, 1.35rem);
+    font-weight: 300;
+    letter-spacing: 0.55em;
+    text-indent: 0.55em;
+  }
+  .caption p {
+    margin: 0 auto;
+    max-width: 30rem;
+    color: #6f8598;
+    font-size: 0.74rem;
+    line-height: 2;
+    letter-spacing: 0.1em;
+  }
+
+  .play {
+    position: fixed;
+    left: 50%; bottom: clamp(1.8rem, 8vh, 4.5rem);
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    padding: 0.8rem 1.8rem;
+    border: 1px solid rgba(207, 224, 238, 0.22);
+    border-radius: 999px;
+    background: rgba(8, 18, 26, 0.5);
+    color: inherit; font: inherit;
+    font-size: 0.78rem; letter-spacing: 0.18em;
+    cursor: pointer; backdrop-filter: blur(6px);
+    transition: border-color 0.25s, background 0.25s;
+  }
+  .play:hover { border-color: #7fc4e8; background: rgba(127, 196, 232, 0.12); }
+  .play__dot { width: 7px; height: 7px; border-radius: 50%; background: #3f5567; }
+  .play[data-playing="true"] .play__dot { background: #7fc4e8; box-shadow: 0 0 12px #7fc4e8; }
+
+  .rain-nav {
+    position: fixed; top: 1rem; left: 1rem; z-index: 30;
+    display: flex; gap: 0.9rem; align-items: center;
+    font-size: 0.66rem; letter-spacing: 0.14em;
+  }
+  .rain-nav__link { color: #6f8598; text-decoration: none; }
+  .rain-nav__link:hover { color: #e7f2fa; }
+  .rain-nav__current { color: #3b4c5a; }
+
+  .debug-toggle {
+    position: fixed; top: 1rem; right: 1rem; z-index: 40;
+    padding: 0.45rem 0.9rem; border-radius: 999px;
+    border: 1px solid rgba(207, 224, 238, 0.2);
+    background: rgba(8, 18, 26, 0.6); color: #6f8598;
+    font-size: 0.62rem; letter-spacing: 0.16em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #e7f2fa; border-color: #7fc4e8; }
+  .rain-debug { --rd-accent: #7fc4e8; --rd-bg: rgba(5, 13, 19, 0.88); }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="caption">
+  <h1>SURFACE</h1>
+  <p>広い水面を真上から。波紋は描かれていない — 着水が起こした波を解き、その傾きが水底を屈折させ、空を反射し、峰に光を乗せている。</p>
+</main>
+
+<button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+  <span class="play__dot" aria-hidden="true"></span>
+  <span id="play-label">雨を降らせる</span>
+</button>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.82,
+    layers: {
+      downpour: { label: "Downpour", note: "水面を叩く雨",     noise: "white", filter: "bandpass", frequency: 1200, Q: 0.35, gain: 0.62 },
+      spray:    { label: "Spray",    note: "跳ねる飛沫の高域", noise: "white", filter: "highpass", frequency: 5200, Q: 0.7,  gain: 0.3 },
+      deep:     { label: "Deep",     note: "水中に抜ける低域", noise: "brown", filter: "lowpass",  frequency: 170,  Q: 0.8,  gain: 0.4 },
+      wind:     { label: "Wind",     note: "水面を渡る風",     noise: "brown", filter: "bandpass", frequency: 380,  Q: 1.4,  gain: 0.26 },
+    },
+    drops: {
+      label: "Plops", note: "着水の粒",
+      rate: 30, maxRate: 80, freqMin: 500, freqMax: 2200, Q: 6, gain: 0.55,
+      decayMin: 0.03, decayMax: 0.09,
+    },
+    thunder: { gain: 0.7 },
+    reverb: { seconds: 1.8, decay: 2.6, wet: 0.14 },
+    gust: { target: "wind", rate: 0.1, depth: 280 },
+  });
+
+  createRainPage({
+    versionId: "surface",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

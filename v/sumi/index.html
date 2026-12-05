@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>墨絵 — Sumi-e の雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #ece5d5;
+    color: #1a1816;
+    /* Vertical writing needs a font that actually has Japanese glyphs: if the
+       stack falls through to a Latin-only generic, per-glyph fallback
+       collapses the vertical advances. */
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP",
+                 "Noto Sans CJK JP", "IPAGothic", serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Vertical title on the right, seal below it. */
+  .tategaki {
+    position: fixed;
+    top: clamp(2.5rem, 9vh, 5rem);
+    right: clamp(1.2rem, 5vw, 4rem);
+    z-index: 2;
+    /* In vertical writing mode block children already stack right-to-left,
+       so no flex is needed — and the explicit height sets the line length. */
+    writing-mode: vertical-rl;
+    height: min(62vh, 34rem);
+  }
+  h1 {
+    margin: 0 0 0 1.3rem;
+    font-size: clamp(1.7rem, 5vw, 2.6rem);
+    font-weight: 400;
+    letter-spacing: 0.34em;
+  }
+  .tategaki p {
+    margin: 0;
+    color: #55504a;
+    font-size: 0.8rem;
+    line-height: 2.2;
+    letter-spacing: 0.18em;
+  }
+
+  .foot {
+    position: fixed;
+    left: 50%; bottom: clamp(1.6rem, 7vh, 4rem);
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
+  }
+  .play {
+    padding: 0.2rem 0;
+    border: none;
+    border-bottom: 1px solid #1a1816;
+    background: none; color: #1a1816; font: inherit;
+    font-size: 0.95rem; letter-spacing: 0.3em; text-indent: 0.3em;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .play:hover { opacity: 0.6; }
+  .play[data-playing="true"] { border-bottom-color: #b4483c; color: #b4483c; }
+  .stamp {
+    width: 2.6rem; height: 2.6rem;
+    display: grid; place-items: center;
+    background: #b4483c; color: #f6f1e6;
+    font-size: 0.7rem; line-height: 1.15; letter-spacing: 0.06em;
+    writing-mode: vertical-rl;
+    border-radius: 2px;
+    opacity: 0.9;
+  }
+
+  .rain-nav {
+    position: fixed; top: 1.2rem; left: clamp(1.2rem, 5vw, 3rem); z-index: 30;
+    display: flex; gap: 1.2rem; align-items: center;
+    font-size: 0.7rem; letter-spacing: 0.2em;
+  }
+  .rain-nav__link { color: #55504a; text-decoration: none; }
+  .rain-nav__link:hover { color: #b4483c; }
+  .rain-nav__current { color: #a39b8e; }
+
+  .debug-toggle {
+    position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 40;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid rgba(26,24,22,0.25);
+    background: rgba(236,229,213,0.8); color: #55504a;
+    font: inherit; font-size: 0.68rem; letter-spacing: 0.18em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #b4483c; border-color: #b4483c; }
+  .rain-debug {
+    --rd-bg: rgba(243, 238, 226, 0.94);
+    --rd-fg: #1a1816; --rd-dim: #7a736a;
+    --rd-accent: #b4483c; --rd-border: rgba(26,24,22,0.18);
+    --rd-radius: 2px;
+    top: auto; bottom: 3.4rem; right: 1.2rem;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="tategaki">
+  <h1>墨の雨</h1>
+  <p>一滴ずつが筆の一画。穂先に向かって細り、和紙の繊維に滲む。余白を残すために、雨は多くを降らせない。</p>
+</main>
+
+<div class="foot">
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span id="play-label">雨を降らす</span>
+  </button>
+  <span class="stamp" aria-hidden="true">墨雨</span>
+</div>
+
+<button id="debug-toggle" class="debug-toggle" type="button">調整</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.72,
+    layers: {
+      ame:    { label: "雨 Ame",    note: "静かな雨の地",     noise: "pink",  filter: "bandpass", frequency: 700,  Q: 0.6, gain: 0.5 },
+      kami:   { label: "紙 Kami",   note: "紙を打つ高域",     noise: "white", filter: "highpass", frequency: 4200, Q: 0.7, gain: 0.2 },
+      hibiki: { label: "響 Hibiki", note: "床下の低い響き",   noise: "brown", filter: "lowpass",  frequency: 170,  Q: 0.7, gain: 0.2 },
+    },
+    drops: {
+      label: "滴 Shizuku", note: "軒先の雫",
+      rate: 5, maxRate: 24, freqMin: 700, freqMax: 2200, Q: 7, gain: 0.42,
+      decayMin: 0.03, decayMax: 0.09,
+    },
+    reverb: { seconds: 2.0, decay: 3.2, wet: 0.2 },
+  });
+
+  createRainPage({
+    versionId: "sumi",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "雨を降らす", stop: "雨を止める" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

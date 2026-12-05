@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rain — 雨のビジュアルと合成雨音、13の版</title>
+<meta name="description" content="Canvas 2D の雨と Web Audio API で合成した雨音を、リアル志向からアニメ調、真上から見た着水まで13通りに作り分けた1ページサイト集。">
+<link rel="stylesheet" href="core/hub.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>RAIN</h1>
+    <p class="masthead__lede">
+      同じ素材 — Canvas 2D と Web Audio API のノイズ合成 — を使って、雨の見え方と聴こえ方を13通りに作り分けた版の一覧。
+      降ってくる雨を横から見る9版と、Storm を起点に地面へ落ちた雨を真上から見る4版。
+      どの版にもレイヤーごとの音量を触れるデバッグ用スライダーが付いている。
+    </p>
+    <div class="masthead__meta">
+      <span>13 versions</span>
+      <span>no build step</span>
+      <span>canvas 2d + web audio</span>
+      <span>debug sliders on every page</span>
+    </div>
+  </header>
+
+  <main id="groups"></main>
+
+  <section class="notes">
+    <div>
+      <h2>音の作り</h2>
+      <p>
+        各版とも、ループするノイズ層(white / pink / brown をフィルタで整形)と、
+        lookaheadスケジューラで不規則に鳴らす粒の層を混ぜている。
+        版ごとに層の構成・フィルタ・粒の性格が違うので、スライダーの並びも版ごとに変わる。
+      </p>
+    </div>
+    <div>
+      <h2>操作</h2>
+      <p>
+        ブラウザの自動再生ポリシーにより、音は再生ボタンを押すまで鳴らない(ビジュアルは即時に動く)。
+        各ページの <code>DEBUG</code> でスライダーを開閉できる。
+      </p>
+    </div>
+    <div>
+      <h2>実行</h2>
+      <p>
+        ビルド不要。<code>python3 -m http.server</code> などで配信して開く。
+        ES module を使うため <code>file://</code> では動かない。
+      </p>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="core/hub.js"></script>
+</body>
+</html>

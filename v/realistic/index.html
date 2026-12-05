@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realistic — 実写志向の雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0b1220;
+    color: #e6edf7;
+    font-family: "Helvetica Neue", "Hiragino Sans", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6rem;
+    text-align: center;
+    pointer-events: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 6vw, 3.6rem);
+    font-weight: 200;
+    letter-spacing: 0.32em;
+    text-indent: 0.32em;
+    text-shadow: 0 0 40px rgba(120, 160, 215, 0.4);
+  }
+  .sub {
+    margin: 0;
+    max-width: 30rem;
+    color: #91a5bd;
+    font-size: 0.8rem;
+    line-height: 1.9;
+    letter-spacing: 0.08em;
+  }
+  .play {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.85rem 1.7rem;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.05);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.25s, background 0.25s;
+  }
+  .play:hover { border-color: #8fb8ff; background: rgba(143,184,255,0.12); }
+  .play__dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #6d7d92; transition: background 0.25s, box-shadow 0.25s;
+  }
+  .play[data-playing="true"] .play__dot { background: #8fb8ff; box-shadow: 0 0 12px #8fb8ff; }
+
+  .rain-nav {
+    position: fixed; top: 1rem; left: 1rem; z-index: 30;
+    display: flex; align-items: center; gap: 0.9rem;
+    font-size: 0.68rem; letter-spacing: 0.12em;
+  }
+  .rain-nav__link { color: #8ea3bd; text-decoration: none; }
+  .rain-nav__link:hover { color: #fff; }
+  .rain-nav__current { color: #4f5e73; }
+
+  .debug-toggle {
+    position: fixed; top: 1rem; right: 1rem; z-index: 40;
+    padding: 0.45rem 0.85rem; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(12,18,28,0.6); color: #8ea3bd;
+    font-size: 0.65rem; letter-spacing: 0.14em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #fff; border-color: #8fb8ff; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="stage">
+  <h1>RAIN</h1>
+  <p class="sub">遠近3層の雨脚、地面の波紋、流れる霧。<br>誇張を入れずに雨そのものを見せる基準バージョン。</p>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">雨を降らせる</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.8,
+    layers: {
+      mist:    { label: "Mist",    note: "霧雨のシャー音",   noise: "white", filter: "highpass", frequency: 3600, Q: 0.7, gain: 0.32 },
+      body:    { label: "Body",    note: "雨本体のサー音",   noise: "pink",  filter: "bandpass", frequency: 900,  Q: 0.5, gain: 0.62 },
+      surface: { label: "Surface", note: "地面に当たる帯域", noise: "pink",  filter: "bandpass", frequency: 2100, Q: 0.9, gain: 0.3 },
+      rumble:  { label: "Rumble",  note: "低域の厚み",       noise: "brown", filter: "lowpass",  frequency: 200,  Q: 0.7, gain: 0.22 },
+    },
+    drops: { rate: 20, freqMin: 1200, freqMax: 4200, Q: 5, gain: 0.5 },
+    gust: { target: "body", rate: 0.07, depth: 420 },
+  });
+
+  createRainPage({
+    versionId: "realistic",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

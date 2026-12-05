@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rain · silent audio gain checks</title><style>body{max-width:850px;margin:50px auto;padding:0 22px;font:16px/1.7 system-ui;background:#142026;color:#cddbd8}h1{font-size:26px}p{color:#a7b9bc}li{padding:10px 0;border-bottom:1px solid #426069}a{color:#c6d3b9}.pass{color:#bfe0c5}.fail{color:#ffb9ac}</style></head><body><h1>Silent audio gain checks</h1><p>This page imports the deployed RainAudio module and uses a fake AudioContext. No real audio device, oscillator or speaker output is created. These numerical checks do not certify listening loudness.</p><p id="status" role="status">Running…</p><ol id="results"></ol><p><a href="../v/puddle/looks/">Return to the Rain proposals</a></p><script type="module">
+import {RainAudio,normalizedGain} from '../core/rain-audio.js';
+import {FakeAudioContext,preset} from './audio-context-fake.mjs';
+const results=[],check=(label,value)=>{results.push({label,pass:!!value});};
+const original=window.AudioContext;window.AudioContext=FakeAudioContext;
+try{
+  const a=new RainAudio(preset);a._startScheduler=()=>{};
+  a.setValue('master',50);a.setValue('layer:body',25);a.setValue('drops',40);
+  check('Before first Start: 50% → 0.5, 25% → 0.25; no AudioContext yet',a.values.get('master')===.5&&a.values.get('layer:body')===.25&&a.ctx===null);
+  await a.init();check('First initialization writes 0.5 / 0.25 / 0.4 to fake gains',a.nodes.master.gain.value===.5&&a.layers.body.gain.gain.value===.25&&a.nodes.drops.gain.value===.4);
+  a.setValue('master',37);check('Runtime slider remains normalized and the UI round-trips 37%',a.nodes.master.gain.value===.37&&a.getControls().find(c=>c.id==='master').value===37);
+  await a.start();await a.stop();a.values.set('master',50);a.values.set('drops',NaN);a.values.set('reverb',Infinity);a.values.set('thunder',-20);a.values.set('layer:body',100000);
+  let beforeResume=false;a.ctx.resume=async()=>{beforeResume=a.nodes.master.gain.value===.5&&a.nodes.drops.gain.value===0&&a.nodes.wet.gain.value===0&&a.nodes.thunder.gain.value===0&&a.layers.body.gain.gain.value===1;a.ctx.state='running';};
+  await a.start();check('Stop/resume repairs legacy 50, NaN, Infinity and bounds before resume',beforeResume);
+  a.setValue('master',NaN);a.setValue('master',Infinity);check('Non-finite slider input cannot change a valid gain',a.values.get('master')===.5);
+  a.setValue('master',9999);check('Oversized slider input is clamped to 1',a.values.get('master')===1&&a.nodes.master.gain.value===1);
+  check('Normalizer is finite and bounded for malformed values',[undefined,NaN,Infinity,-2,0,.5,1,50,100,100000].every(v=>{const n=normalizedGain(v);return Number.isFinite(n)&&n>=0&&n<=1;}));
+  await a.stop();check('Test leaves fake audio stopped',a.running===false&&a.ctx.state==='suspended'&&a.ctx instanceof FakeAudioContext);
+}catch(error){results.push({label:String(error),pass:false});}
+finally{if(original===undefined)delete window.AudioContext;else window.AudioContext=original;}
+for(const result of results){const li=document.createElement('li');li.textContent=`${result.pass?'PASS':'FAIL'} — ${result.label}`;li.className=result.pass?'pass':'fail';document.querySelector('#results').append(li);}
+const passed=results.filter(r=>r.pass).length;document.querySelector('#status').textContent=`${passed}/${results.length} checks passed · ${results.every(r=>r.pass)?'No real audio was created':'Check failure'}`;
+</script></body></html>

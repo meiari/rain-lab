@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon — ネオン街の雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; --hot: #ff3df0; --cold: #22e3ff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #09021a;
+    color: #d8ccff;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.8rem clamp(0.9rem, 4vw, 2rem);
+    border-bottom: 1px solid rgba(255,61,240,0.25);
+    background: linear-gradient(to bottom, rgba(9,2,26,0.9), rgba(9,2,26,0));
+    font-size: 0.62rem; letter-spacing: 0.3em; text-transform: uppercase;
+  }
+  .brand {
+    color: var(--hot);
+    text-shadow: 0 0 12px var(--hot), 0 0 28px rgba(255,61,240,0.5);
+    font-weight: 700;
+  }
+  .topbar .meta { color: #6b5b8f; }
+
+  .block {
+    position: fixed;
+    left: clamp(1rem, 5vw, 4rem);
+    bottom: clamp(1.5rem, 8vh, 4.5rem);
+    z-index: 2;
+    max-width: min(24rem, 78vw);
+    padding: 1.2rem 1.4rem;
+    border: 1px solid rgba(34,227,255,0.3);
+    background: rgba(9,2,26,0.55);
+    backdrop-filter: blur(6px);
+  }
+  .block::before, .block::after {
+    content: ""; position: absolute; width: 10px; height: 10px;
+    border: 2px solid var(--cold);
+  }
+  .block::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  .block::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+  h1 {
+    margin: 0 0 0.6rem;
+    font-size: clamp(1.4rem, 4.5vw, 2.1rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 16px rgba(34,227,255,0.8);
+  }
+  .block p {
+    margin: 0 0 1.2rem;
+    font-size: 0.7rem; line-height: 1.95; letter-spacing: 0.06em;
+    color: #9a89c4;
+  }
+
+  .play {
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    padding: 0.7rem 1.4rem;
+    border: 1px solid var(--hot);
+    background: rgba(255,61,240,0.08);
+    color: #ffd9fb; font: inherit;
+    font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(255,61,240,0.25), inset 0 0 18px rgba(255,61,240,0.1);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .play:hover { background: rgba(255,61,240,0.2); box-shadow: 0 0 30px rgba(255,61,240,0.5); }
+  .play__dot { width: 7px; height: 7px; border-radius: 50%; background: #5c3f6e; }
+  .play[data-playing="true"] .play__dot { background: var(--cold); box-shadow: 0 0 14px var(--cold); }
+
+  .rain-nav {
+    display: flex; gap: 1.1rem; align-items: center;
+  }
+  .rain-nav__link { color: #8d7ab8; text-decoration: none; }
+  .rain-nav__link:hover { color: var(--cold); text-shadow: 0 0 10px var(--cold); }
+  .rain-nav__current { color: #4a3d68; }
+
+  .debug-toggle {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid rgba(34,227,255,0.4);
+    background: transparent; color: var(--cold);
+    font: inherit; font-size: 0.6rem; letter-spacing: 0.24em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .debug-toggle:hover { box-shadow: 0 0 16px rgba(34,227,255,0.5); }
+  .rain-debug {
+    --rd-bg: rgba(9,2,26,0.92);
+    --rd-fg: #d8ccff; --rd-dim: #8d7ab8;
+    --rd-accent: var(--hot); --rd-border: rgba(34,227,255,0.3);
+    --rd-radius: 0;
+    top: 3.2rem;
+  }
+  @media (max-width: 560px) { .rain-debug { top: auto; } }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header class="topbar">
+  <span class="brand">RAIN//NEON</span>
+  <nav id="nav"></nav>
+  <button id="debug-toggle" class="debug-toggle" type="button">Debug</button>
+</header>
+
+<main class="block">
+  <h1>Neon Rain</h1>
+  <p>加算合成で雨が光る。看板は不規則に明滅し、濡れたアスファルトがその色を引き伸ばして返す。</p>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">Power On</span>
+  </button>
+</main>
+
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.78,
+    layers: {
+      street:  { label: "Street",  note: "路面に当たる雨",   noise: "pink",  filter: "bandpass", frequency: 1100, Q: 0.5, gain: 0.5 },
+      spray:   { label: "Spray",   note: "高域の飛沫",       noise: "white", filter: "highpass", frequency: 4800, Q: 0.7, gain: 0.26 },
+      hum:     { label: "Hum",     note: "ネオン管のハム",   noise: "brown", filter: "bandpass", frequency: 100,  Q: 6,   gain: 0.34 },
+      traffic: { label: "Traffic", note: "遠い車の唸り",     noise: "brown", filter: "lowpass",  frequency: 300,  Q: 0.6, gain: 0.24 },
+    },
+    drops: {
+      label: "Metal", note: "金属を叩く滴",
+      rate: 22, freqMin: 2200, freqMax: 7000, Q: 12, gain: 0.42,
+      decayMin: 0.02, decayMax: 0.06,
+    },
+    reverb: { seconds: 2.6, decay: 2.0, wet: 0.22 },
+    gust: { target: "traffic", rate: 0.05, depth: 260 },
+  });
+
+  createRainPage({
+    versionId: "neon",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "Power On", stop: "Power Off" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

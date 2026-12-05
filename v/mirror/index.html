@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirror — 空が映った水たまり</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #1a1d22;
+    color: #f2f6f9;
+    font-family: "Iowan Old Style", "Hiragino Mincho ProN", Georgia, serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* A light card, because the picture underneath is bright. */
+  .card {
+    position: fixed;
+    top: clamp(3.2rem, 8vh, 5rem);
+    left: clamp(1.2rem, 5vw, 3.6rem);
+    z-index: 2;
+    width: min(21rem, calc(100vw - 2.4rem));
+    padding: 1.3rem 1.5rem 1.5rem;
+    border-radius: 3px;
+    background: rgba(252, 253, 254, 0.9);
+    color: #1e2933;
+    box-shadow: 0 20px 50px rgba(8, 20, 34, 0.35);
+    backdrop-filter: blur(8px);
+  }
+  .card__eyebrow {
+    margin: 0 0 0.6rem;
+    color: #5d7183;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0 0 0.7rem;
+    font-size: 1.6rem;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .card p {
+    margin: 0 0 1.3rem;
+    color: #46596b;
+    font-size: 0.8rem;
+    line-height: 1.95;
+  }
+  .play {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.6rem 1.3rem;
+    border: 1px solid #1e2933;
+    border-radius: 999px;
+    background: transparent; color: #1e2933;
+    font: inherit; font-size: 0.82rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  .play:hover { background: #1e2933; color: #fcfdfe; }
+  .play__dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa8b4; }
+  .play[data-playing="true"] .play__dot { background: #2f80c8; box-shadow: 0 0 10px #2f80c8; }
+
+  .rain-nav {
+    position: fixed; top: 1.1rem; left: clamp(1.2rem, 5vw, 3.6rem); z-index: 30;
+    display: flex; gap: 1rem; align-items: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.62rem; letter-spacing: 0.14em;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.5);
+  }
+  .rain-nav__link { color: #dce6ee; text-decoration: none; }
+  .rain-nav__link:hover { color: #fff; }
+  .rain-nav__current { color: #8b9aa8; }
+
+  .debug-toggle {
+    position: fixed; top: 1.1rem; right: 1.2rem; z-index: 40;
+    padding: 0.4rem 0.9rem; border-radius: 999px;
+    border: 1px solid rgba(252, 253, 254, 0.5);
+    background: rgba(30, 41, 51, 0.5); color: #f2f6f9;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.6rem; letter-spacing: 0.16em; cursor: pointer;
+  }
+  .debug-toggle:hover { background: rgba(252, 253, 254, 0.9); color: #1e2933; }
+  .rain-debug {
+    --rd-bg: rgba(252, 253, 254, 0.94);
+    --rd-fg: #1e2933; --rd-dim: #5d7183;
+    --rd-accent: #2f80c8; --rd-border: rgba(30, 41, 51, 0.18);
+    --rd-radius: 3px;
+    box-shadow: 0 16px 40px rgba(8, 20, 34, 0.3);
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="card">
+  <p class="card__eyebrow">Version 12 · Reflection</p>
+  <h1>空が映った水たまり</h1>
+  <p>水面の高さ場を解き、その法線で空を反射させている。浅い水は Fresnel でほぼ鏡になるので、輪が通るたびに雲のかたちが実際に曲がる。</p>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">雨音をつける</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.78,
+    layers: {
+      drizzle: { label: "Drizzle", note: "弱まった雨",     noise: "white", filter: "bandpass", frequency: 1800, Q: 0.4, gain: 0.4 },
+      air:     { label: "Air",     note: "晴れ間の空気",   noise: "white", filter: "highpass", frequency: 6000, Q: 0.7, gain: 0.2 },
+      far:     { label: "Far",     note: "遠ざかる低域",   noise: "brown", filter: "lowpass",  frequency: 190,  Q: 0.7, gain: 0.24 },
+    },
+    drops: {
+      label: "Ripples", note: "水面を打つ粒",
+      rate: 16, maxRate: 50, freqMin: 700, freqMax: 2600, Q: 8, gain: 0.55,
+      decayMin: 0.04, decayMax: 0.12,
+    },
+    thunder: { gain: 0.35 },
+    reverb: { seconds: 2.6, decay: 2.8, wet: 0.22 },
+  });
+
+  createRainPage({
+    versionId: "mirror",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "雨音をつける", stop: "雨音を止める" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

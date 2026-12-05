@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window — 窓ガラス越しの雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #120e0a;
+    color: #f3e7d8;
+    font-family: "Iowan Old Style", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* A warm little widget resting in the corner of the room. */
+  .card {
+    position: fixed;
+    left: clamp(1rem, 4vw, 3rem);
+    bottom: clamp(1rem, 5vh, 3rem);
+    z-index: 2;
+    width: min(21rem, calc(100vw - 2rem));
+    padding: 1.4rem 1.5rem 1.5rem;
+    border: 1px solid rgba(255, 215, 170, 0.18);
+    border-radius: 14px;
+    background: rgba(28, 20, 14, 0.72);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    backdrop-filter: blur(14px);
+  }
+  .card__eyebrow {
+    margin: 0 0 0.5rem;
+    color: #c99b64;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0 0 0.6rem;
+    font-size: 1.7rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  .card p {
+    margin: 0 0 1.2rem;
+    color: #c4b09a;
+    font-size: 0.82rem;
+    line-height: 1.9;
+  }
+  .play {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid rgba(255, 182, 122, 0.45);
+    border-radius: 999px;
+    background: rgba(255, 182, 122, 0.08);
+    color: #ffd9b0; font: inherit; font-size: 0.82rem;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .play:hover { background: rgba(255, 182, 122, 0.2); }
+  .play__dot { width: 7px; height: 7px; border-radius: 50%; background: #7a5c3f; }
+  .play[data-playing="true"] .play__dot { background: #ffb67a; box-shadow: 0 0 12px #ffb67a; }
+
+  .rain-nav {
+    position: fixed; top: 1rem; left: 1rem; z-index: 30;
+    display: flex; gap: 0.9rem; align-items: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.64rem; letter-spacing: 0.12em;
+  }
+  .rain-nav__link { color: #b08a63; text-decoration: none; }
+  .rain-nav__link:hover { color: #ffd9b0; }
+  .rain-nav__current { color: #5c4531; }
+
+  .debug-toggle {
+    position: fixed; top: 1rem; right: 1rem; z-index: 40;
+    padding: 0.4rem 0.85rem; border-radius: 999px;
+    border: 1px solid rgba(255, 182, 122, 0.3);
+    background: rgba(28,20,14,0.7); color: #c99b64;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.62rem; letter-spacing: 0.16em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #ffd9b0; }
+  .rain-debug {
+    --rd-bg: rgba(28, 20, 14, 0.9);
+    --rd-fg: #f3e7d8; --rd-dim: #b08a63;
+    --rd-accent: #ffb67a; --rd-border: rgba(255,182,122,0.2);
+    --rd-radius: 14px;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="card">
+  <p class="card__eyebrow">Version 03 · Indoors</p>
+  <h1>窓ガラス越しの雨</h1>
+  <p>街明かりは縮小コピーでぼかし、ガラスの滴はその像を反転して映す。滴は落ちながら他の滴を飲み込み、軌跡を残す。</p>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">雨音をつける</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.8,
+    layers: {
+      outside: { label: "Outside", note: "ガラス越しの雨",   noise: "pink",  filter: "lowpass",  frequency: 900, Q: 0.6, gain: 0.7 },
+      room:    { label: "Room",    note: "室内の空気感",     noise: "brown", filter: "lowpass",  frequency: 240, Q: 0.5, gain: 0.28 },
+      hum:     { label: "Hum",     note: "遠い街の低いうねり", noise: "brown", filter: "bandpass", frequency: 120, Q: 2,   gain: 0.22 },
+    },
+    drops: {
+      label: "Pane Taps", note: "ガラスを叩く滴",
+      rate: 7, maxRate: 30, freqMin: 600, freqMax: 1800, Q: 9, gain: 0.6,
+      decayMin: 0.03, decayMax: 0.1,
+    },
+    reverb: { seconds: 1.2, decay: 2.6, wet: 0.12 },
+  });
+
+  createRainPage({
+    versionId: "window",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "雨音をつける", stop: "雨音を止める" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

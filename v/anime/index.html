@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime — セル画調の雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #4a6fa5;
+    color: #1c2c47;
+    font-family: "Rounded Mplus 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Sticker-like title card with a hard offset shadow. */
+  .title-card {
+    position: fixed;
+    top: clamp(3.4rem, 8vh, 5rem);
+    left: clamp(1rem, 5vw, 4rem);
+    z-index: 2;
+    padding: 1rem 1.6rem 1.1rem;
+    border: 4px solid #1c2c47;
+    border-radius: 6px;
+    background: #fdfdfd;
+    box-shadow: 8px 8px 0 #1c2c47;
+    transform: rotate(-1.5deg);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 6vw, 3rem);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .title-card p {
+    margin: 0.35rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #4a6fa5;
+    letter-spacing: 0.05em;
+  }
+  .badge {
+    position: absolute;
+    top: -0.9rem; right: -1.4rem;
+    padding: 0.3rem 0.7rem;
+    border: 3px solid #1c2c47;
+    border-radius: 999px;
+    background: #ffd84d;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    transform: rotate(8deg);
+  }
+
+  .play {
+    position: fixed;
+    left: 50%; bottom: clamp(1.6rem, 7vh, 4rem);
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    padding: 1rem 2.2rem;
+    border: 4px solid #1c2c47;
+    border-radius: 999px;
+    background: #fff;
+    color: #1c2c47; font: inherit;
+    font-size: 1rem; font-weight: 800;
+    box-shadow: 0 6px 0 #1c2c47;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s, background 0.2s;
+  }
+  .play:hover { background: #ffd84d; }
+  .play:active { transform: translate(-50%, 5px); box-shadow: 0 1px 0 #1c2c47; }
+  .play__dot { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #1c2c47; background: #fff; }
+  .play[data-playing="true"] .play__dot { background: #ff5d7a; }
+
+  .rain-nav {
+    position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 0.5rem; align-items: center;
+    padding: 0.35rem 0.5rem;
+    border: 3px solid #1c2c47; border-radius: 999px;
+    background: #fdfdfd;
+    font-size: 0.66rem; font-weight: 800;
+  }
+  .rain-nav__link {
+    padding: 0.2rem 0.6rem; border-radius: 999px;
+    color: #1c2c47; text-decoration: none;
+  }
+  .rain-nav__link:hover { background: #ffd84d; }
+  .rain-nav__current { display: none; }
+
+  .debug-toggle {
+    position: fixed; top: 0.9rem; right: 1rem; z-index: 40;
+    padding: 0.45rem 0.9rem;
+    border: 3px solid #1c2c47; border-radius: 999px;
+    background: #fdfdfd; color: #1c2c47;
+    font: inherit; font-size: 0.66rem; font-weight: 800;
+    box-shadow: 0 4px 0 #1c2c47; cursor: pointer;
+  }
+  .debug-toggle:hover { background: #ffd84d; }
+  .rain-debug {
+    --rd-bg: #fdfdfd; --rd-fg: #1c2c47; --rd-dim: #6b7f9e;
+    --rd-accent: #ff5d7a; --rd-border: #1c2c47; --rd-radius: 8px;
+    --rd-font: inherit;
+    border-width: 3px; box-shadow: 6px 6px 0 #1c2c47; font-weight: 700;
+    top: 4rem;
+  }
+  @media (max-width: 560px) { .rain-debug { top: auto; } }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="title-card">
+  <span class="badge">12 FPS</span>
+  <h1>セル画の雨</h1>
+  <p>太い白線・ハードエッジの飛沫・平坦な空</p>
+</main>
+
+<button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+  <span class="play__dot" aria-hidden="true"></span>
+  <span id="play-label">雨を降らせる</span>
+</button>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.8,
+    layers: {
+      sheet:   { label: "Sheet",   note: "一様な雨のベタ塗り", noise: "white", filter: "bandpass", frequency: 1800, Q: 0.4, gain: 0.5 },
+      sparkle: { label: "Sparkle", note: "きらめく高域",       noise: "white", filter: "highpass", frequency: 6000, Q: 0.7, gain: 0.34 },
+      bass:    { label: "Bass",    note: "画面を支える低域",   noise: "brown", filter: "lowpass",  frequency: 180,  Q: 0.7, gain: 0.26 },
+    },
+    drops: {
+      label: "Plips", note: "誇張した粒立ち",
+      rate: 26, freqMin: 1800, freqMax: 6000, Q: 8, gain: 0.65,
+      decayMin: 0.015, decayMax: 0.04,
+    },
+    reverb: { seconds: 1.6, decay: 2.4, wet: 0.18 },
+  });
+
+  createRainPage({
+    versionId: "anime",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {DripPattern,insideRainArea} from '../core/puddle3d/drip-pattern.js';
+import {RippleField} from '../core/puddle3d/model.js';
+test('paired drip has a long quiet interval and stable position',()=>{const p=new DripPattern(),events=[];for(let i=0;i<330;i++)events.push(...p.advance(1/60));assert.equal(events.length,4);assert.ok(events[1].at-events[0].at<.3);assert.ok(events[2].at-events[1].at>2);assert.ok(events.every(e=>Math.abs(e.x+.65)<.03));});
+test('drip cadence is independent of 30, 60 and 120 Hz',()=>{const sequences=[30,60,120].map(hz=>{const p=new DripPattern(),e=[];for(let i=0;i<hz*11;i++)e.push(...p.advance(1/hz));return e;});assert.deepEqual(sequences[0],sequences[1]);assert.deepEqual(sequences[1],sequences[2]);});
+test('zero intensity and invalid deltas create no drip events',()=>{const p=new DripPattern();for(let i=0;i<100;i++)assert.deepEqual(p.advance(1/60,0),[]);assert.equal(p.clock,0);assert.deepEqual(p.advance(NaN,1),[]);assert.deepEqual(p.advance(1,-1),[]);});
+test('spot control can exclude a scheduled drip',()=>{const s={area:'spot',x:.5,y:.5,radius:.1};assert.equal(insideRainArea(s,500,400,1000,800),true);assert.equal(insideRainArea(s,800,400,1000,800),false);assert.equal(insideRainArea({...s,area:'all'},800,400,1000,800),true);});
+test('high-precision neutral normals are exact; float and byte packs stay bounded',()=>{const f=new RippleField(64);assert.equal(f.floatData[1],.5);assert.equal(f.floatData[2],.5);f.impact(-.65,.15,1.65);for(let i=0;i<180;i++)f.update(1/60);assert.ok(f.floatData.every(v=>Number.isFinite(v)&&v>=0&&v<=1));assert.ok(f.bytes.every(v=>v>=0&&v<=255));});

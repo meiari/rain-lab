@@ -1,0 +1,111 @@
+{
+  "kind": "EGL visual diagnostics, not browser screenshots",
+  "camera": {
+    "elevation_degrees": 76,
+    "fov_degrees": 39,
+    "azimuth_degrees": 0
+  },
+  "runtime_asset_licenses": "assets/puddle3d/LICENSES.md",
+  "files": [
+    {
+      "file": "blue-hour.webp",
+      "bytes": 145082,
+      "sha256": "af131cc09d0e3a139fb5eb3f88875815a02de9218c579e351ddce1c383b2b23d"
+    },
+    {
+      "file": "eaves-motion.mp4",
+      "bytes": 88213,
+      "sha256": "44ee0120e82b87b9fac72dd09c7c3e28cda0287495c00d51117c40075fe089af"
+    },
+    {
+      "file": "eaves.webp",
+      "bytes": 121772,
+      "sha256": "c09bd2150d7487885f9ec4d55e1ae6027fe648e12f1335f2302822e42928a0de"
+    },
+    {
+      "file": "gathering-stage-0.webp",
+      "bytes": 177512,
+      "sha256": "a8d210b85a68bb8c2a6c21c7419f5ba35e51c944589bbc974325f5b9ed444512"
+    },
+    {
+      "file": "gathering-stage-100.webp",
+      "bytes": 163532,
+      "sha256": "fa3476b15145d44340e6589adb00ada4cf7cde06b961fb1c05f5ab4263f87d92"
+    },
+    {
+      "file": "gathering-stage-50.webp",
+      "bytes": 171800,
+      "sha256": "f98b9d4685df64ecd8b9473abcd82d00c86a863bf212469550e483716f0be9a9"
+    },
+    {
+      "file": "gathering.webp",
+      "bytes": 171800,
+      "sha256": "f98b9d4685df64ecd8b9473abcd82d00c86a863bf212469550e483716f0be9a9"
+    },
+    {
+      "file": "lamplight.webp",
+      "bytes": 84570,
+      "sha256": "1a59222586038c0eb40db31c7f66fa002193e8f1efd41ad24960b190698cedca"
+    },
+    {
+      "file": "one-leaf.webp",
+      "bytes": 137176,
+      "sha256": "f94db6ab98543c07a3e2a368ae6631018f3538aa30321eb3247424733f109b24"
+    },
+    {
+      "file": "passing-wind-motion.mp4",
+      "bytes": 257810,
+      "sha256": "39f8986f3fc2a36b4fd497b72efea88607e92e5419ab28b1c6aacd1e53c1caa2"
+    },
+    {
+      "file": "passing-wind.webp",
+      "bytes": 137054,
+      "sha256": "a807d098d20d78d9019d5b6dff78f9ca794b1e9998598ba8ba78b8ac885b573b"
+    },
+    {
+      "file": "rain-break-motion.mp4",
+      "bytes": 689255,
+      "sha256": "9720ad340cb3f25db1c7bcc1fd00c88b645ab6955f947761cc02b2325280c392"
+    },
+    {
+      "file": "rain-break.webp",
+      "bytes": 105814,
+      "sha256": "b2b603fd4388822b3e40979681a8905522fddf412763e5b191827f88e53df583"
+    },
+    {
+      "file": "rain-garden.webp",
+      "bytes": 149680,
+      "sha256": "c9fca6a3d7fb9372c6e99894026d4fb4a1c14fa5c173ab39e88e6eae850f260c"
+    },
+    {
+      "file": "soaking-edge-stage-0.webp",
+      "bytes": 87718,
+      "sha256": "37337b3791e2b65728fcf539ec26f52a4fea4e97bf5cf2735a7901fb89cd8d27"
+    },
+    {
+      "file": "soaking-edge-stage-100.webp",
+      "bytes": 75108,
+      "sha256": "61be74a1d909dc739a62d3555d5e75942f448c2d6697a05851bc4de34442d73e"
+    },
+    {
+      "file": "soaking-edge-stage-50.webp",
+      "bytes": 79692,
+      "sha256": "2160be5adb67f87bce869d717c749bb19d3cc38c8be6d02e3263b3c6c8797647"
+    },
+    {
+      "file": "soaking-edge.webp",
+      "bytes": 79692,
+      "sha256": "2160be5adb67f87bce869d717c749bb19d3cc38c8be6d02e3263b3c6c8797647"
+    },
+    {
+      "file": "touch-rain-motion.mp4",
+      "bytes": 76615,
+      "sha256": "0ed0dec7e53c3a3fcd76f0daaedf8f2c9c1aa2ae34fe3e5c0f77a5e3e3e58316"
+    },
+    {
+      "file": "touch-rain.webp",
+      "bytes": 110010,
+      "sha256": "60ee290fd9a888d8a1ed5088befec0bc4f66348d7a3542d31d26a37c1022a500"
+    }
+  ]
+}

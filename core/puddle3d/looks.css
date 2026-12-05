@@ -1,0 +1,46 @@
+body[data-puddle-look]{--look-accent:#c9c9b9;--look-background:#15202b;background:var(--look-background);color:#e3e5df}
+body[data-puddle-look] .frame{opacity:.25}
+body[data-puddle-look] .rain-nav{background:transparent!important;top:1.4rem;font-size:10px}
+body[data-puddle-look] .rain-nav__current{display:none}
+.puddle-looks{position:fixed;z-index:35;top:4.2rem;left:clamp(1.4rem,5vw,3.4rem);font:11px/1.6 system-ui,sans-serif;color:#b7c0c5}
+.puddle-looks p{font-size:9px;letter-spacing:.22em;margin:0 0 10px;color:#aeb8ba}
+.puddle-looks button{cursor:pointer;font:12px/1.4 'Yu Mincho','Hiragino Mincho ProN',serif;color:#b1bec5;background:#132027a6;border:1px solid #a4b1b328;border-radius:0;margin-right:6px;padding:11px 16px;transition:background .25s,color .25s}
+.puddle-looks button[aria-pressed=true]{background:var(--look-accent);color:#1a252c;border-color:var(--look-accent)}
+.puddle-looks a{display:block;color:#acb9bc;margin-top:12px;font-size:10px;letter-spacing:.12em;text-decoration:none}
+body[data-puddle-look] .rain-materials{top:12rem;padding:9px 10px;opacity:.82;background:#0c151bd9;border-color:#9cafb223;font-size:10px;transform-origin:top left;transform:scale(.88)}
+body[data-puddle-look] .plate{background:linear-gradient(90deg,#091116bb,#09111605)!important;border:0!important;border-radius:0!important;padding:18px 22px!important;bottom:2.8rem;max-width:30rem}
+body[data-puddle-look] .plate__id{border:0;padding:0!important;color:var(--look-accent)!important;font:10px/1.5 system-ui,sans-serif;letter-spacing:.24em;margin-bottom:16px}
+body[data-puddle-look] .plate h1{font:400 clamp(28px,3.2vw,42px)/1.3 'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;letter-spacing:.16em;margin-bottom:16px}
+body[data-puddle-look] .plate__description{font:12px/2.1 'Yu Mincho','Hiragino Mincho ProN',serif!important;letter-spacing:.08em;color:#bcc5c7!important;padding:0!important;border:0!important;max-width:25rem;margin-bottom:19px}
+body[data-puddle-look] .play{font-size:10px;padding:10px 18px;letter-spacing:.16em;background:#09141b70;border-color:#b9c4c244}
+.puddle-camera-note{display:block;font:9px/1.8 system-ui,sans-serif;color:#8e9b9f;letter-spacing:.07em;margin-top:13px}
+body[data-puddle-look] .rain-hide-ui{background:#0a161ba0;border-color:#8fa3ad38;border-radius:0;font-size:10px}
+.puddle-art-poster{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.puddle-static-notice{position:fixed;z-index:33;right:1.5rem;bottom:1.1rem;max-width:min(24rem,44vw);margin:0;font:9px/1.8 system-ui,sans-serif;color:#99a6a8;background:#091217ad;padding:7px 10px}
+@media(max-width:600px){.puddle-looks{top:4rem;left:1rem;right:1rem}.puddle-looks button{font-size:11px;padding:9px 10px;margin-right:4px}.puddle-looks a{margin-top:9px}.puddle-art-poster{object-fit:contain;background:var(--look-background)}body[data-puddle-look] .rain-materials{top:11.4rem;left:1rem;right:auto;width:calc(100vw - 2rem)}body[data-puddle-look] .plate{left:1rem!important;bottom:3rem;max-width:calc(100vw - 2rem);padding:12px 15px!important}body[data-puddle-look] .plate h1{font-size:28px;margin-bottom:9px}body[data-puddle-look] .plate__description{font-size:11px!important;margin-bottom:10px}.puddle-static-notice{right:1rem;left:1rem;bottom:.7rem;max-width:none;font-size:8px}.puddle-camera-note{font-size:8px}}
+
+.puddle-extra-looks{margin-top:12px;font:10px/1.7 system-ui;color:#92a6ae}.puddle-extra-looks summary{cursor:pointer;padding:3px 0}.puddle-extra-looks button{margin-top:7px;font-size:11px;padding:7px 12px}
+.puddle-looks .puddle-diagnostic-motion{display:block;margin-top:13px;font:10px/1.6 system-ui,sans-serif;padding:8px 11px;border-color:#a0b0b144;background:#18242bd9;color:#b6c4c8}
+.puddle-looks .puddle-diagnostic-motion[hidden]{display:none}
+
+body[data-puddle-look] .rain-materials{top:16rem} @media(max-width:600px){body[data-puddle-look] .rain-materials{top:16rem}}
+
+.puddle-water-stage{display:block;margin-top:13px;max-width:240px;padding:10px;background:#112028c9;color:#afc1c8;font:10px/1.7 system-ui}.puddle-water-stage[hidden]{display:none}.puddle-water-stage output{float:right;color:#d6dfdf}.puddle-water-stage input{display:block;width:100%;margin:8px 0;accent-color:var(--look-accent)}.puddle-water-stage small{font-size:8px;color:#849da7}
+
+.puddle-looks{max-height:calc(100vh - 8rem);overflow:auto;scrollbar-width:thin}.rain-materials summary{cursor:pointer;font:10px/1.8 system-ui;letter-spacing:.08em;padding:2px 0}.rain-materials[open] summary{margin-bottom:9px}
+@media(max-height:600px) and (min-width:601px){
+ .puddle-looks{top:3.4rem;left:1.4rem;width:240px;max-height:calc(100vh - 5rem)}
+ .puddle-looks button{font-size:10px;padding:8px 9px;margin-right:3px}
+ body[data-puddle-look] .plate{left:auto!important;right:1.2rem;bottom:1rem!important;max-width:calc(100vw - 19rem);display:flex;align-items:center;gap:9px;padding:8px 12px!important}
+ body[data-puddle-look] .plate__id,body[data-puddle-look] .plate__description,body[data-puddle-look] .puddle-camera-note{display:none}
+ body[data-puddle-look] .plate h1{font-size:22px;white-space:nowrap;margin:0 10px 0 0}
+ body[data-puddle-look] .play{font-size:9px;padding:8px 11px;white-space:nowrap}
+ body[data-puddle-look] .rain-hide-ui{margin:0;font-size:9px;padding:6px}
+ body[data-puddle-look] .rain-weather{top:3.4rem;bottom:auto;right:1.2rem;width:205px;max-height:calc(100vh - 8rem)}
+ .puddle-static-notice{bottom:.25rem;right:1.2rem;font-size:7px;max-width:calc(100vw - 20rem);padding:2px 4px}
+}
+
+/* Leave the Debug action an unobstructed lane on narrow phones. */
+@media(max-width:380px){body[data-puddle-look] .rain-nav{right:96px;gap:10px;flex-wrap:nowrap}body[data-puddle-look] .rain-nav__link:not(.rain-nav__index){display:none}}
+
+.puddle-manual{margin-top:13px;max-width:260px}.puddle-manual[hidden]{display:none}.puddle-manual button{font:10px/1.5 system-ui;padding:8px 11px}.puddle-manual small{display:block;margin-top:8px;max-width:235px;color:#97aab0;font:9px/1.8 system-ui}body[data-puddle-look="touch-rain"] #scene{cursor:crosshair;touch-action:manipulation}

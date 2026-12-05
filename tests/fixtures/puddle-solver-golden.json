@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "b9f748df0a787fa9dc11b0f3556d0235e2085d48",
+  "cases": [
+    {
+      "kind": "default",
+      "height": "0f436ccd31e5f656feb41c6aab39f1f5546813bad4314be81f61fd3b00090a36",
+      "velocity": "3dbb26c6eebe87dc515ecba38bbde8b6b9d87dd2740fee7ccb23f811475ed99a",
+      "bytes": "d92324ae8cf1e36dfa972996780d83bfb6e305d45cedef8f315e2652b1f02bed",
+      "floatData": "3c8acd8f72692b0cb0e6cecd536bfee012376f85533fe18003666a694df80c27"
+    },
+    {
+      "kind": "shallow",
+      "height": "86a7c007b00e8ac19840d63e66746be96c8e9a26cd920d79e226c49d1b8592c2",
+      "velocity": "00fb8a6a71deedfcf3988bb4edd97e5a3b00d4930ec9a3588eb73aff680351ac",
+      "bytes": "f2588b1601bcc4f66e5057e4317842636511df27728929943f910ca85e8838ec",
+      "floatData": "82988bebf92dc947f6d6e7ade4a73487ba1ed19a31bb5fc4c923aa1833135d54"
+    },
+    {
+      "kind": "changing",
+      "height": "9d2089def8fcb9e699485503e9dcd1eb3f68604646e1af6c1be5115c8261ed96",
+      "velocity": "2ff8b1519611dfabab5b6107d968c5ca2cb7c40f78a930c3ea5e12ab6b853cbd",
+      "bytes": "2dbb27f59d8133ca46b85d58c9937162fe47391f00a870bd7725497eeb009444",
+      "floatData": "2d9a07d06b7b855272439f82651076a5d04aafb7d7aa98cb2d2ee21f6e8e3cbb"
+    }
+  ]
+}

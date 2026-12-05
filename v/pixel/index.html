@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel — 8bitの雨</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0d1b33;
+    color: #a9e2f2;
+    font-family: ui-monospace, "DotGothic16", "MS Gothic", Menlo, monospace;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+  .scanlines {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.18) 0 2px,
+      rgba(0,0,0,0) 2px 4px
+    );
+  }
+
+  /* Boxy HUD panels, 4px borders, no curves anywhere. */
+  .hud {
+    position: fixed;
+    top: clamp(3rem, 7vh, 4.5rem);
+    left: clamp(0.8rem, 4vw, 3rem);
+    z-index: 2;
+    padding: 0.9rem 1.1rem;
+    border: 4px solid #a9e2f2;
+    background: #0d1b33;
+    box-shadow: 0 0 0 4px #0d1b33, 6px 6px 0 rgba(0,0,0,0.5);
+  }
+  h1 {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.1rem, 3.4vw, 1.6rem);
+    letter-spacing: 0.1em;
+    color: #7ee787;
+    text-transform: uppercase;
+  }
+  .hud p {
+    margin: 0;
+    font-size: 0.68rem;
+    line-height: 1.8;
+    letter-spacing: 0.04em;
+    color: #69a8cc;
+  }
+  .hud dl {
+    margin: 0.8rem 0 0; display: grid;
+    grid-template-columns: auto auto; gap: 0.2rem 0.8rem;
+    font-size: 0.62rem; color: #69a8cc;
+  }
+  .hud dd { margin: 0; color: #a9e2f2; text-align: right; }
+
+  .play {
+    position: fixed;
+    left: clamp(0.8rem, 4vw, 3rem);
+    bottom: clamp(1.2rem, 6vh, 3rem);
+    z-index: 2;
+    padding: 0.8rem 1.4rem;
+    border: none;
+    background: #7ee787;
+    color: #0d1b33; font: inherit;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: inset -4px -4px 0 #3f8f4f, inset 4px 4px 0 #c6ffcb;
+    cursor: pointer;
+  }
+  .play:active { box-shadow: inset 4px 4px 0 #3f8f4f, inset -4px -4px 0 #c6ffcb; }
+  .play[data-playing="true"] { background: #f2c94c; box-shadow: inset -4px -4px 0 #9a7a17, inset 4px 4px 0 #fff0b3; }
+
+  .rain-nav {
+    position: fixed; top: 0.8rem; left: clamp(0.8rem, 4vw, 3rem); z-index: 30;
+    display: flex; gap: 1rem; font-size: 0.66rem; letter-spacing: 0.06em;
+  }
+  .rain-nav__link { color: #69a8cc; text-decoration: none; }
+  .rain-nav__link::before { content: "["; }
+  .rain-nav__link::after { content: "]"; }
+  .rain-nav__link:hover { color: #7ee787; }
+  .rain-nav__current { color: #2b5278; }
+
+  .debug-toggle {
+    position: fixed; top: 0.7rem; right: 0.8rem; z-index: 40;
+    padding: 0.4rem 0.8rem; border: 3px solid #a9e2f2;
+    background: #0d1b33; color: #a9e2f2;
+    font: inherit; font-size: 0.64rem; letter-spacing: 0.1em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #7ee787; border-color: #7ee787; }
+  .rain-debug {
+    --rd-bg: #0d1b33; --rd-fg: #a9e2f2; --rd-dim: #69a8cc;
+    --rd-accent: #7ee787; --rd-border: #a9e2f2; --rd-radius: 0;
+    border-width: 3px; backdrop-filter: none; top: 3rem;
+  }
+  .rain-debug__slider { height: 10px; }
+  @media (max-width: 560px) { .rain-debug { top: auto; } }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="scanlines"></div>
+<nav id="nav"></nav>
+
+<main class="hud">
+  <h1>RAIN.8BIT</h1>
+  <p>低解像度バッファに描いて<br>スムージング無しで引き伸ばす</p>
+  <dl>
+    <dt>SCALE</dt><dd>5px</dd>
+    <dt>FRAME</dt><dd>10 fps</dd>
+    <dt>PALETTE</dt><dd>7 col</dd>
+    <dt>AUDIO</dt><dd>4 bit</dd>
+  </dl>
+</main>
+
+<button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+  <span id="play-label">&gt; PLAY</span>
+</button>
+
+<button id="debug-toggle" class="debug-toggle" type="button">DEBUG</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.7,
+    crush: { bits: 4 },
+    layers: {
+      noise: { label: "Noise Ch.", note: "ノイズチャンネル", noise: "white", filter: "lowpass", frequency: 3200, Q: 0.7, gain: 0.4 },
+      sub:   { label: "Sub Ch.",   note: "低音チャンネル",   noise: "brown", filter: "lowpass", frequency: 220,  Q: 0.9, gain: 0.3 },
+    },
+    drops: {
+      label: "Blips", note: "矩形波の水滴",
+      source: "osc", oscType: "square",
+      rate: 9, maxRate: 30, gain: 0.34, decayMin: 0.03, decayMax: 0.07,
+      pitches: [523.25, 587.33, 659.25, 783.99, 880],
+    },
+  });
+
+  createRainPage({
+    versionId: "pixel",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "> PLAY", stop: "> STOP" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

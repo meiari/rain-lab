@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storm — 豪雨と雷</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #03060c;
+    color: #dbe6f2;
+    font-family: "Arial Narrow", "Helvetica Neue", "Hiragino Sans", sans-serif;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .stage {
+    position: fixed;
+    left: clamp(1.2rem, 5vw, 4rem);
+    bottom: clamp(1.5rem, 8vh, 5rem);
+    z-index: 1;
+    max-width: min(34rem, 80vw);
+  }
+  h1 {
+    margin: 0 0 0.2rem;
+    font-size: clamp(3.2rem, 13vw, 8rem);
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    transform: scaleX(0.82);
+    transform-origin: left;
+  }
+  .kicker {
+    margin: 0 0 1.4rem;
+    color: #7d93ad;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+  }
+  .readout {
+    margin: 0 0 1.6rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid rgba(169,198,232,0.45);
+    color: #9fb4cb;
+    font-size: 0.78rem;
+    line-height: 1.85;
+    letter-spacing: 0.04em;
+  }
+  .readout b { color: #dbe6f2; font-weight: 600; }
+
+  .play {
+    display: inline-flex; align-items: center; gap: 0.8rem;
+    padding: 0.95rem 2rem;
+    border: 1px solid rgba(219,230,242,0.5);
+    background: transparent; color: inherit; font: inherit;
+    font-size: 0.78rem; letter-spacing: 0.28em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  .play:hover { background: #dbe6f2; color: #03060c; }
+  .play__dot { width: 8px; height: 8px; background: #64778e; }
+  .play[data-playing="true"] .play__dot { background: #ffe066; box-shadow: 0 0 14px #ffe066; }
+
+  .rain-nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+    display: flex; justify-content: center; align-items: center; gap: 1.4rem;
+    padding: 0.9rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .rain-nav__link { color: #7d93ad; text-decoration: none; }
+  .rain-nav__link:hover { color: #fff; }
+  .rain-nav__current { color: #3e4c5e; }
+
+  .debug-toggle {
+    position: fixed; top: 0.6rem; right: 1rem; z-index: 40;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(255,255,255,0.2); background: transparent;
+    color: #7d93ad; font-size: 0.6rem; letter-spacing: 0.2em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #fff; }
+  .rain-debug { --rd-accent: #ffe066; --rd-radius: 0; --rd-bg: rgba(3,6,12,0.9); top: 3rem; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<nav id="nav"></nav>
+
+<main class="stage">
+  <p class="kicker">Version 02</p>
+  <h1>Storm</h1>
+  <p class="readout">
+    風向は数秒ごとに揺れ、雨脚の角度ごと持っていかれる。<br>
+    <b>稲光が先、雷鳴は遅れて届く</b> — 距離に応じて 0.25〜2.6 秒。
+  </p>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">Start Storm</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">Debug</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.85,
+    layers: {
+      downpour: { label: "Downpour", note: "豪雨のノイズ壁", noise: "white", filter: "bandpass", frequency: 1400, Q: 0.35, gain: 0.7 },
+      hiss:     { label: "Hiss",     note: "高域の飛沫",     noise: "white", filter: "highpass", frequency: 5200, Q: 0.7,  gain: 0.3 },
+      rumble:   { label: "Rumble",   note: "遠雷と低域",     noise: "brown", filter: "lowpass",  frequency: 160,  Q: 0.8,  gain: 0.45 },
+      wind:     { label: "Wind",     note: "風の唸り",       noise: "brown", filter: "bandpass", frequency: 420,  Q: 1.4,  gain: 0.3 },
+    },
+    drops: {
+      label: "Impacts", note: "叩きつける粒",
+      rate: 34, maxRate: 80, freqMin: 900, freqMax: 3200, Q: 4, gain: 0.55, decayMax: 0.08,
+    },
+    thunder: { gain: 0.8 },
+    gust: { target: "wind", rate: 0.12, depth: 300 },
+  });
+
+  createRainPage({
+    versionId: "storm",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "Start Storm", stop: "Stop Storm" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

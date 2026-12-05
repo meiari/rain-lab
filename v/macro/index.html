@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro — 着水の接写</title>
+<link rel="stylesheet" href="../../core/debug-panel.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #050d16;
+    color: #cfe2f2;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Viewfinder chrome: focus brackets and a lens readout. */
+  .finder {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    width: min(46vmin, 30rem);
+    height: min(46vmin, 30rem);
+    pointer-events: none;
+  }
+  .finder span {
+    position: absolute; width: 22px; height: 22px;
+    border: 1px solid rgba(207, 226, 242, 0.28);
+  }
+  .finder span:nth-child(1) { top: 0; left: 0; border-right: none; border-bottom: none; }
+  .finder span:nth-child(2) { top: 0; right: 0; border-left: none; border-bottom: none; }
+  .finder span:nth-child(3) { bottom: 0; left: 0; border-right: none; border-top: none; }
+  .finder span:nth-child(4) { bottom: 0; right: 0; border-left: none; border-top: none; }
+
+  .readout {
+    position: fixed;
+    top: clamp(3.2rem, 8vh, 4.6rem);
+    left: clamp(1.2rem, 5vw, 3.2rem);
+    z-index: 2;
+    max-width: min(22rem, 78vw);
+  }
+  .readout__tag {
+    margin: 0 0 0.7rem;
+    color: #5e788d;
+    font-size: 0.6rem;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0 0 0.9rem;
+    font-size: clamp(1.2rem, 3.4vw, 1.7rem);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+  .readout p {
+    margin: 0 0 1.2rem;
+    color: #7e97ab;
+    font-size: 0.7rem;
+    line-height: 1.95;
+  }
+  dl {
+    margin: 0 0 1.5rem;
+    display: grid; grid-template-columns: auto auto;
+    gap: 0.25rem 1.2rem;
+    width: max-content;
+    font-size: 0.62rem;
+    color: #5e788d;
+  }
+  dd { margin: 0; color: #cfe2f2; text-align: right; }
+
+  .play {
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    padding: 0.7rem 1.5rem;
+    border: 1px solid rgba(207, 226, 242, 0.35);
+    background: rgba(5, 13, 22, 0.6);
+    color: inherit; font: inherit;
+    font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.2s, border-color 0.2s;
+  }
+  .play:hover { border-color: #8fd0f0; background: rgba(143, 208, 240, 0.12); }
+  .play__dot { width: 7px; height: 7px; border-radius: 50%; background: #3d5568; }
+  .play[data-playing="true"] .play__dot { background: #8fd0f0; box-shadow: 0 0 12px #8fd0f0; }
+
+  .rain-nav {
+    position: fixed; top: 1.1rem; left: clamp(1.2rem, 5vw, 3.2rem); z-index: 30;
+    display: flex; gap: 1rem; align-items: center;
+    font-size: 0.62rem; letter-spacing: 0.14em;
+  }
+  .rain-nav__link { color: #5e788d; text-decoration: none; }
+  .rain-nav__link:hover { color: #e4f1fb; }
+  .rain-nav__current { color: #37485a; }
+
+  .debug-toggle {
+    position: fixed; top: 1.1rem; right: 1.2rem; z-index: 40;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid rgba(207, 226, 242, 0.28);
+    background: rgba(5, 13, 22, 0.6); color: #5e788d;
+    font: inherit; font-size: 0.6rem; letter-spacing: 0.18em; cursor: pointer;
+  }
+  .debug-toggle:hover { color: #e4f1fb; border-color: #8fd0f0; }
+  .rain-debug {
+    --rd-bg: rgba(5, 13, 22, 0.9);
+    --rd-accent: #8fd0f0; --rd-radius: 2px;
+    --rd-border: rgba(207, 226, 242, 0.24);
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="finder"><span></span><span></span><span></span><span></span></div>
+<nav id="nav"></nav>
+
+<main class="readout">
+  <p class="readout__tag">Version 13 · Macro</p>
+  <h1>着水の接写</h1>
+  <p>数センチ四方を、半分の速さで。高さ場を1フレームおきに進めているので、クレーターが跳ね返って輪になるまでを追える。跳ねた粒は落ちた先にまた波を立てる。</p>
+  <dl>
+    <dt>TIME</dt><dd>0.5×</dd>
+    <dt>SURFACE</dt><dd>height field</dd>
+    <dt>SPRAY</dt><dd>5–11 / impact</dd>
+  </dl>
+  <button id="play" class="play" type="button" aria-pressed="false" data-playing="false">
+    <span class="play__dot" aria-hidden="true"></span>
+    <span id="play-label">Roll Sound</span>
+  </button>
+</main>
+
+<button id="debug-toggle" class="debug-toggle" type="button">Debug</button>
+<div id="debug"></div>
+
+<script type="module">
+  import { Scene } from "./scene.js";
+  import { RainAudio } from "../../core/rain-audio.js";
+  import { createRainPage } from "../../core/page.js";
+
+  const audio = new RainAudio({
+    master: 0.8,
+    layers: {
+      body: { label: "Body", note: "近接の雨音", noise: "pink",  filter: "bandpass", frequency: 700, Q: 0.6, gain: 0.38 },
+      bed:  { label: "Bed",  note: "低い床",     noise: "brown", filter: "lowpass",  frequency: 130, Q: 0.8, gain: 0.34 },
+    },
+    drops: {
+      label: "Plunks", note: "一粒ごとの着水",
+      rate: 6, maxRate: 26, freqMin: 260, freqMax: 900, Q: 14, gain: 0.8,
+      decayMin: 0.12, decayMax: 0.4,
+    },
+    thunder: { gain: 0.5 },
+    reverb: { seconds: 3.4, decay: 2.6, wet: 0.35 },
+  });
+
+  createRainPage({
+    versionId: "macro",
+    scene: new Scene(document.getElementById("scene")),
+    audio,
+    playButton: document.getElementById("play"),
+    playLabel: document.getElementById("play-label"),
+    labels: { play: "Roll Sound", stop: "Cut Sound" },
+    panelMount: document.getElementById("debug"),
+    panelToggle: document.getElementById("debug-toggle"),
+    navMount: document.getElementById("nav"),
+  });
+</script>
+</body>
+</html>

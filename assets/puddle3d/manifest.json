@@ -1,0 +1,97 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "file": "asphalt-color.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+      "source_md5": "fa19772d4817754c3efab708c651f5a8",
+      "sha256": "ed86c9167c024e5966cd4865d01bd001d328cc4b83d16569df54eb49bc412c79",
+      "bytes": 455162
+    },
+    {
+      "file": "asphalt-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+      "source_md5": "338da8de636ea36133170578cac82e8e",
+      "sha256": "f4c4b5a9dfb57551deca0e8978888fe1f404733d569534efee3a4dea5698f59a",
+      "bytes": 452932
+    },
+    {
+      "file": "asphalt-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg",
+      "source_md5": "ec80a2929797c1b3ffc121c4f665585a",
+      "sha256": "5756cea1d95f9750ebbc664e3d70dbea09abfe0276b09451d45c288c46199dba",
+      "bytes": 356594
+    },
+    {
+      "file": "asphalt-height.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_disp_1k.jpg",
+      "source_md5": "2699b93c9eacfcf2e10582bccf849287",
+      "sha256": "3d3247d183f086b505f5f44ed2dadd0609021180d424cc10e07c6d2c937adef0",
+      "bytes": 182344
+    },
+    {
+      "file": "concrete-color.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_diff_1k.jpg",
+      "source_md5": "1cfee53d2f82fa59726ab7ae6a2e8c09",
+      "sha256": "444a40170035c3b509cad50ae8ecbb0fe177b0eae59fd07d05bf589521fd3233",
+      "bytes": 473380
+    },
+    {
+      "file": "concrete-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_nor_gl_1k.jpg",
+      "source_md5": "c2065fd81f571f4e39163ea5661128fb",
+      "sha256": "25a8799b17ef606c570cf44524c21fb7313aedb27867e89ddae92d505f046d50",
+      "bytes": 178152
+    },
+    {
+      "file": "concrete-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_rough_1k.jpg",
+      "source_md5": "653d60d0db1872a49138455cf31c8326",
+      "sha256": "f75d4309fa9fdf3d0c819f3092f3e2c7a5c30767d4ba0df441d8b4bc160b70ed",
+      "bytes": 143188
+    },
+    {
+      "file": "concrete-height.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_02/concrete_floor_02_disp_1k.jpg",
+      "source_md5": "c2c29403b3d457f5673a1fecba54d957",
+      "sha256": "d0eaa8f7917f3a9073ede3e645c8de361835aeb004bf017caa7184257d0e852d",
+      "bytes": 80768
+    },
+    {
+      "file": "pavers-color.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_diff_1k.jpg",
+      "source_md5": "bb640125356d18e3ad8515b9d5bfccef",
+      "sha256": "8fd6e7ee12939e7eeb515d648d6a68bddf2c4eadbc605c517b83e47d9dc65785",
+      "bytes": 304424
+    },
+    {
+      "file": "pavers-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_nor_gl_1k.jpg",
+      "source_md5": "7a90780c7c49a1307e928d4d32c4773c",
+      "sha256": "09f6447bc41cd97a092c5c3c2814ee81473dced7f079ba46f5568c92639d0cfd",
+      "bytes": 352510
+    },
+    {
+      "file": "pavers-rough.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_rough_1k.jpg",
+      "source_md5": "1471921512da4a43e94ec08c32c273f7",
+      "sha256": "c3582394b94fd5e1aeabd87f0252452a4acfeda87f8cd1c418bdb2ec5e9ca7bd",
+      "bytes": 224302
+    },
+    {
+      "file": "pavers-height.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/cobblestone_floor_08_disp_1k.jpg",
+      "source_md5": "f66b87b0fe1c71ea58d5135efa1306df",
+      "sha256": "c56b47e9664913e05a264ab51b8cd87b6009726ecb00cd6a7b3b8398f0b52283",
+      "bytes": 58488
+    },
+    {
+      "file": "forest-slope.hdr",
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/forest_slope_1k.hdr",
+      "source_md5": "d7676fa11b7a6c4cc3333ac6505e08d2",
+      "sha256": "926a6bb81897919b2924f42407162b8d54be91eab2da3fe7fe19daf308cfa09a",
+      "bytes": 1911073
+    }
+  ]
+}
